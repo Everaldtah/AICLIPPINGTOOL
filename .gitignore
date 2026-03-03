@@ -10,8 +10,8 @@ dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
+# lib/
+# lib64/
 parts/
 sdist/
 var/
@@ -40,7 +40,7 @@ htmlcov/
 
 # Application specific
 downloads/
-clips/
+# clips/
 uploads/
 *.mp4
 *.mov
@@ -77,3 +77,8 @@ Thumbs.db
 
 # Docker
 .dockerignore
+.vercel
+.next/
+node_modules/
+\!src/lib/
+\!src/app/clips/

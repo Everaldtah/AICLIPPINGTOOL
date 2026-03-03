@@ -1,0 +1,147 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #080812;
+  --surface: #0f0f1e;
+  --card: #13132a;
+  --border: #1e1e40;
+  --purple: #7c3aed;
+  --violet: #8b5cf6;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg);
+  color: #e2e8f0;
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: #2d2d60; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--purple); }
+
+/* Selection */
+::selection { background: rgba(124,58,237,0.3); color: #fff; }
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-white text-sm
+      bg-gradient-to-r from-clip-purple to-clip-indigo
+      hover:from-purple-600 hover:to-indigo-600
+      transition-all duration-200 shadow-glow-sm hover:shadow-glow-purple
+      disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-clip-text text-sm
+      bg-clip-card border border-clip-border
+      hover:border-clip-purple hover:bg-clip-surface
+      transition-all duration-200;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-lg font-medium text-clip-muted text-sm
+      hover:text-clip-text hover:bg-clip-card
+      transition-all duration-200;
+  }
+
+  .card {
+    @apply bg-clip-card border border-clip-border rounded-2xl p-6;
+  }
+
+  .card-glow {
+    @apply card hover:border-clip-purple/50 hover:shadow-glow-sm transition-all duration-300;
+  }
+
+  .input {
+    @apply w-full px-4 py-3 rounded-xl bg-clip-surface border border-clip-border
+      text-clip-text placeholder-clip-muted text-sm
+      focus:outline-none focus:border-clip-purple focus:ring-1 focus:ring-clip-purple/30
+      transition-all duration-200;
+  }
+
+  .badge {
+    @apply inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium;
+  }
+
+  .badge-purple {
+    @apply badge bg-clip-purple/20 text-clip-violet border border-clip-purple/30;
+  }
+
+  .badge-green {
+    @apply badge bg-clip-green/20 text-clip-green border border-clip-green/30;
+  }
+
+  .badge-yellow {
+    @apply badge bg-clip-yellow/20 text-clip-yellow border border-clip-yellow/30;
+  }
+
+  .badge-red {
+    @apply badge bg-clip-red/20 text-clip-red border border-clip-red/30;
+  }
+
+  .section-title {
+    @apply text-2xl font-bold text-clip-text;
+  }
+
+  .section-subtitle {
+    @apply text-clip-muted text-sm leading-relaxed;
+  }
+
+  .gradient-text {
+    @apply bg-gradient-to-r from-clip-violet to-clip-cyan bg-clip-text text-transparent;
+  }
+
+  .glass {
+    @apply bg-white/5 backdrop-blur-sm border border-white/10;
+  }
+
+  .glow-line {
+    @apply h-px bg-gradient-to-r from-transparent via-clip-purple to-transparent;
+  }
+
+  .progress-bar {
+    @apply h-2 bg-clip-surface rounded-full overflow-hidden;
+  }
+
+  .progress-fill {
+    @apply h-full bg-gradient-to-r from-clip-purple to-clip-indigo rounded-full transition-all duration-500;
+  }
+}
+
+/* Animated grid bg */
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(124,58,237,0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124,58,237,0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+}
+
+/* Particle glow orbs */
+.orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+}
+
+.orb-purple { background: rgba(124,58,237,0.3); }
+.orb-indigo { background: rgba(99,102,241,0.2); }
+.orb-cyan   { background: rgba(6,182,212,0.15); }
