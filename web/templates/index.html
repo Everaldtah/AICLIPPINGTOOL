@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Video Clipper</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🎬 AI Video Clipper</h1>
+            <p>Automatically find viral moments and post to social media</p>
+        </header>
+
+        <main>
+            <!-- Download Section -->
+            <section class="card">
+                <h2>📥 Download Video</h2>
+                <div class="input-group">
+                    <input type="text" id="videoUrl" placeholder="Paste YouTube, Twitch, or TikTok URL...">
+                    <select id="platform">
+                        <option value="auto">Auto-detect</option>
+                        <option value="youtube">YouTube</option>
+                        <option value="twitch">Twitch</option>
+                        <option value="tiktok">TikTok</option>
+                        <option value="instagram">Instagram</option>
+                    </select>
+                    <button onclick="downloadVideo()" class="btn-primary">Download</button>
+                </div>
+                <div id="downloadStatus" class="status"></div>
+            </section>
+
+            <!-- Analysis Section -->
+            <section class="card" id="analysisSection" style="display:none;">
+                <h2>🔍 Analyze for Viral Clips</h2>
+                <div class="options">
+                    <label>
+                        Min Duration:
+                        <input type="number" id="minDuration" value="15" min="5" max="300">
+                    </label>
+                    <label>
+                        Max Duration:
+                        <input type="number" id="maxDuration" value="90" min="15" max="600">
+                    </label>
+                </div>
+                <button onclick="analyzeVideo()" class="btn-primary">Analyze Video</button>
+                <div id="analysisResults"></div>
+            </section>
+
+            <!-- Clips Section -->
+            <section class="card">
+                <h2>🎞️ Generated Clips</h2>
+                <div id="clipsList" class="clips-grid">
+                    <p class="empty">No clips yet. Download and analyze a video first.</p>
+                </div>
+            </section>
+
+            <!-- Post Section -->
+            <section class="card" id="postSection" style="display:none;">
+                <h2>📱 Post to Social Media</h2>
+                <div class="platforms">
+                    <label><input type="checkbox" value="twitter"> Twitter/X</label>
+                    <label><input type="checkbox" value="tiktok"> TikTok</label>
+                    <label><input type="checkbox" value="youtube"> YouTube Shorts</label>
+                    <label><input type="checkbox" value="instagram"> Instagram</label>
+                </div>
+                <textarea id="postCaption" placeholder="Enter caption..."></textarea>
+                <button onclick="postToSocial()" class="btn-primary">Post Now</button>
+                <div id="postStatus"></div>
+            </section>
+        </main>
+
+        <!-- Progress Modal -->
+        <div id="progressModal" class="modal">
+            <div class="modal-content">
+                <h3>Processing...</h3>
+                <div class="progress-bar">
+                    <div id="progressFill" class="progress-fill"></div>
+                </div>
+                <p id="progressText">Starting...</p>
+                <button onclick="closeModal()" class="btn-secondary">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentVideo = null;
+        let currentClips = [];
+
+        socket.on('progress', (data) => {
+            updateProgress(data.progress, data.step);
+        });
+
+        socket.on('complete', (data) => {
+            hideProgress();
+            if (data.clips) {
+                displayClips(data.clips);
+            }
+        });
+
+        socket.on('error', (data) => {
+            hideProgress();
+            showStatus('error', data.error);
+        });
+
+        async function downloadVideo() {
+            const url = document.getElementById('videoUrl').value;
+            const platform = document.getElementById('platform').value;
+            
+            if (!url) {
+                showStatus('error', 'Please enter a URL');
+                return;
+            }
+
+            showStatus('info', 'Downloading...');
+            
+            try {
+                const response = await fetch('/api/download', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({url, platform})
+                });
+                
+                const data = await response.json();
+                
+                if (data.job_id) {
+                    currentVideo = data;
+                    document.getElementById('analysisSection').style.display = 'block';
+                    showStatus('success', `Downloaded: ${data.info.title}`);
+                } else {
+                    showStatus('error', data.error || 'Download failed');
+                }
+            } catch (err) {
+                showStatus('error', err.message);
+            }
+        }
+
+        async function analyzeVideo() {
+            if (!currentVideo) return;
+            
+            showProgress();
+            
+            const minDuration = document.getElementById('minDuration').value;
+            const maxDuration = document.getElementById('maxDuration').value;
+            
+            try {
+                const response = await fetch('/api/analyze', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        video_path: currentVideo.path,
+                        min_duration: parseInt(minDuration),
+                        max_duration: parseInt(maxDuration)
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.clips) {
+                    displayAnalysisResults(data.clips);
+                    // Auto-create clips
+                    createClips(data.clips);
+                } else {
+                    showStatus('error', data.error || 'Analysis failed');
+                }
+            } catch (err) {
+                hideProgress();
+                showStatus('error', err.message);
+            }
+        }
+
+        function displayAnalysisResults(clips) {
+            const container = document.getElementById('analysisResults');
+            currentClips = clips;
+            
+            let html = '<h3>Suggested Clips:</h3><table>';
+            html += '<tr><th>#</th><th>Start</th><th>End</th><th>Duration</th><th>Score</th></tr>';
+            
+            clips.forEach((clip, i) => {
+                html += `<tr>
+                    <td>${i+1}</td>
+                    <td>${clip.start}s</td>
+                    <td>${clip.end}s</td>
+                    <td>${clip.duration}s</td>
+                    <td>${(clip.viral_score * 100).toFixed(1)}%</td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            container.innerHTML = html;
+        }
+
+        async function createClips(clips) {
+            updateProgress(50, 'Creating clips...');
+            
+            // This would create clips on the backend
+            // For now, just refresh the clips list
+            loadClips();
+        }
+
+        async function loadClips() {
+            try {
+                const response = await fetch('/api/clips');
+                const data = await response.json();
+                
+                displayClips(data.clips);
+                
+                if (data.clips.length > 0) {
+                    document.getElementById('postSection').style.display = 'block';
+                }
+            } catch (err) {
+                console.error('Failed to load clips:', err);
+            }
+        }
+
+        function displayClips(clips) {
+            const container = document.getElementById('clipsList');
+            
+            if (clips.length === 0) {
+                container.innerHTML = '<p class="empty">No clips yet.</p>';
+                return;
+            }
+            
+            let html = '';
+            clips.forEach(clip => {
+                html += `
+                    <div class="clip-card">
+                        <video src="/clips/${clip.name}" controls></video>
+                        <div class="clip-info">
+                            <p>${clip.name}</p>
+                            <small>${(clip.size / 1024 / 1024).toFixed(1)} MB</small>
+                        </div>
+                        <button onclick="selectClip('${clip.path}')" class="btn-small">Select</button>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+            document.getElementById('postSection').style.display = 'block';
+        }
+
+        let selectedClip = null;
+
+        function selectClip(path) {
+            selectedClip = path;
+            document.querySelectorAll('.clip-card').forEach(c => c.classList.remove('selected'));
+            event.target.closest('.clip-card').classList.add('selected');
+        }
+
+        async function postToSocial() {
+            if (!selectedClip) {
+                showStatus('error', 'Please select a clip first');
+                return;
+            }
+            
+            const caption = document.getElementById('postCaption').value;
+            const platforms = Array.from(document.querySelectorAll('.platforms input:checked'))
+                .map(cb => cb.value);
+            
+            if (platforms.length === 0) {
+                showStatus('error', 'Select at least one platform');
+                return;
+            }
+            
+            showStatus('info', 'Posting...');
+            
+            try {
+                const response = await fetch('/api/post', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({
+                        clip_path: selectedClip,
+                        caption,
+                        platforms
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.results) {
+                    let html = '<h4>Results:</h4>';
+                    for (const [platform, success] of Object.entries(data.results)) {
+                        const status = success ? '✅' : '❌';
+                        html += `<p>${status} ${platform}</p>`;
+                    }
+                    document.getElementById('postStatus').innerHTML = html;
+                }
+            } catch (err) {
+                showStatus('error', err.message);
+            }
+        }
+
+        function showProgress() {
+            document.getElementById('progressModal').style.display = 'flex';
+        }
+
+        function hideProgress() {
+            document.getElementById('progressModal').style.display = 'none';
+        }
+
+        function updateProgress(percent, text) {
+            document.getElementById('progressFill').style.width = percent + '%';
+            document.getElementById('progressText').textContent = text;
+        }
+
+        function closeModal() {
+            hideProgress();
+        }
+
+        function showStatus(type, message) {
+            const statusEl = document.getElementById('downloadStatus');
+            statusEl.className = 'status ' + type;
+            statusEl.textContent = message;
+        }
+
+        // Load clips on page load
+        loadClips();
+    </script>
+</body>
+</html>

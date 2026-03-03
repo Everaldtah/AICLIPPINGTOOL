@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  aiclipper:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - TWITTER_API_KEY=${TWITTER_API_KEY}
+      - TWITTER_API_SECRET=${TWITTER_API_SECRET}
+      - TWITTER_ACCESS_TOKEN=${TWITTER_ACCESS_TOKEN}
+      - TWITTER_ACCESS_SECRET=${TWITTER_ACCESS_SECRET}
+      - TIKTOK_SESSION_ID=${TIKTOK_SESSION_ID}
+      - INSTAGRAM_USERNAME=${INSTAGRAM_USERNAME}
+      - INSTAGRAM_PASSWORD=${INSTAGRAM_PASSWORD}
+      - YOUTUBE_CLIENT_SECRETS=${YOUTUBE_CLIENT_SECRETS}
+    volumes:
+      - ./downloads:/app/downloads
+      - ./clips:/app/clips
+      - ./uploads:/app/uploads
+    restart: unless-stopped
