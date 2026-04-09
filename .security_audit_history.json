@@ -1,0 +1,37 @@
+[
+  {
+    "timestamp": "2026-04-09T12:00:48.419551",
+    "issues_found": 4,
+    "fixes_generated": 4,
+    "issues": [
+      {
+        "file": "app.py",
+        "line": 274,
+        "type": "debug_mode_enabled",
+        "severity": "MEDIUM",
+        "fix": "Set DEBUG=False in production"
+      },
+      {
+        "file": "aiclipper/social/__init__.py",
+        "line": 228,
+        "type": "catch_all_except",
+        "severity": "MEDIUM",
+        "fix": "Catch specific exceptions"
+      },
+      {
+        "file": "aiclipper/social/__init__.py",
+        "line": 233,
+        "type": "catch_all_except",
+        "severity": "MEDIUM",
+        "fix": "Catch specific exceptions"
+      },
+      {
+        "file": "aiclipper/social/__init__.py",
+        "line": 238,
+        "type": "catch_all_except",
+        "severity": "MEDIUM",
+        "fix": "Catch specific exceptions"
+      }
+    ]
+  }
+]
