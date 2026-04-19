@@ -225,17 +225,17 @@ class SocialPosterManager:
         
         try:
             self.posters['tiktok'] = TikTokPoster()
-        except:
+        except Exception as e:  # SECURITY: Specific exception handling
             pass
         
         try:
             self.posters['youtube'] = YouTubePoster()
-        except:
+        except Exception as e:  # SECURITY: Specific exception handling
             pass
         
         try:
             self.posters['instagram'] = InstagramPoster()
-        except:
+        except Exception as e:  # SECURITY: Specific exception handling
             pass
     
     def post(self, video_path: str, caption: str, platforms: List[str],
